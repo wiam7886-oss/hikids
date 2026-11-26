@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>أكاديمية ABC – عالم الصلصال</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#3b2548;--paper:#fff4e0;--accent:#2f9e8f;--bad:#c2477a;--shadow:#00000040;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink:#f6e9d6;--paper:#3a2a47;--accent:#59d0bf;--bad:#ff8fb8}}
+html,body{height:100%;margin:0;overflow:hidden;background:#f2d9b8;font-family:'Baloo Bhaijaan 2',Tahoma,sans-serif;color:var(--ink)}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.hud{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);right:12px;left:12px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+.pill{background:var(--paper);color:var(--ink);border-radius:22px;padding:6px 14px;box-shadow:0 4px 0 var(--shadow);font-size:15px}
+#cap{position:fixed;top:60px;left:50%;transform:translateX(-50%);max-width:88vw;text-align:center;background:var(--paper);color:var(--ink);padding:8px 18px;border-radius:20px;box-shadow:0 4px 0 var(--shadow);display:none;font-size:18px}
+#joy{position:fixed;left:22px;bottom:calc(env(safe-area-inset-bottom,0px) + 26px);width:120px;height:120px;border-radius:50%;background:#fff6;border:4px solid var(--paper);touch-action:none}
+#knob{position:absolute;width:56px;height:56px;border-radius:50%;background:var(--paper);box-shadow:0 4px 0 var(--shadow);left:32px;top:32px}
+#go{position:fixed;right:20px;bottom:calc(env(safe-area-inset-bottom,0px) + 50px);display:none}
+button{font:inherit;font-size:17px;border:0;border-radius:20px;padding:10px 20px;background:var(--accent);color:#fff;box-shadow:0 5px 0 var(--shadow);cursor:pointer}
+button:active{transform:translateY(3px);box-shadow:0 2px 0 var(--shadow)}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+#panel{position:fixed;right:0;left:0;bottom:0;max-height:62vh;overflow:auto;background:var(--paper);color:var(--ink);border-radius:28px 28px 0 0;padding:18px 18px calc(env(safe-area-inset-bottom,0px) + 18px);box-shadow:0 -6px 0 var(--shadow);display:none;box-sizing:border-box}
+#panel .in{max-width:640px;margin:auto}
+h2{margin:0 0 4px;font-size:20px}.sk{font-size:14px;opacity:.75;margin-bottom:8px}
+.opt{display:block;width:100%;text-align:right;margin:8px 0;background:#fff;color:#3b2548;box-shadow:0 4px 0 var(--shadow);line-height:1.5}
+.opt.no{background:#f7d3e1;opacity:.75}.opt.ok{background:#bfeadf}
+.fb{margin:10px 0;padding:10px 14px;border-radius:16px;background:#fff8;line-height:1.6}
+.bar{height:14px;border-radius:8px;background:#0002;margin:4px 0 12px;overflow:hidden}.bar i{display:block;height:100%;background:var(--accent)}
+@media (prefers-reduced-motion:reduce){button{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hud"><div class="pill" id="stage">المرحلة 2 · الموقف 7</div><div class="pill" id="mission">اقتربي من ركن المكعبات</div><div class="pill" id="stars">⭐ 0</div></div>
+<div id="cap"></div>
+<div id="joy"><div id="knob"></div></div>
+<button id="mapb" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 56px);right:12px;padding:6px 14px;font-size:15px">خريطة المراحل</button>
+<button id="go">ابدئي الموقف</button>
+<div id="panel"><div class="in" id="in"></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* ---------- بيانات الموقف (منفصلة عن الكود لإضافة مواقف جديدة) ---------- */
+const SCENARIOS=[{
+ id:"s7",n:2,title:"سلمان يدفع راكان",stage:"المرحلة 2 · الموقف 7",
+ timeline:[[0,"سلمان يبني برجاً من المكعبات."],[1.8,"راكان يأخذ مكعباً من يد سلمان."],[3.2,"سلمان يدفع راكان بيديه."],[4.6,"راكان يترك المكعب ويبكي، وسلمان يستعيد مكعبه."]],
+ steps:[
+ {skill:"الملاحظة الدقيقة",q:"أي وصف يعبّر عن السلوك بدقة ودون حكم؟",opts:[
+  ["سلمان طفل عدواني ويحب الأذى",0,"هذا حكم على شخصية الطفل. المطلوب وصف ما يمكن رؤيته وسماعه فقط."],
+  ["دفع سلمان راكان بيديه فتراجع راكان خطوتين",1,"وصف ممتاز: قابل للملاحظة والعدّ، ولا يحمل حكماً."],
+  ["سلمان غاضب لأنه يغار من راكان",0,"هذا تفسير لما في داخل الطفل ولا يمكن ملاحظته مباشرة."]]},
+ {skill:"التمييز بين A وB وC",q:"ما السابقة (A) في هذا الموقف؟",opts:[
+  ["دفع سلمان لراكان",0,"هذا هو السلوك (B) وليس السابقة."],
+  ["أخذ راكان المكعب من يد سلمان",1,"صحيح: هو الحدث الذي وقع قبل السلوك مباشرة."],
+  ["أعاد راكان المكعب وبكى",0,"هذه نتيجة (C) حدثت بعد السلوك."]]},
+ {skill:"تحليل الوظيفة المحتملة",q:"ما الفرضية المبدئية الأنسب لوظيفة السلوك؟",opts:[
+  ["استعادة المكعب (الوصول إلى غرض)",1,"فرضية معقولة: عاد المكعب إليه بعد الدفع مباشرة. تذكري أنها تحتاج بيانات من مواقف متكررة قبل اعتمادها."],
+  ["الحصول على اهتمام المعلمة",0,"لا يوجد في المشهد ما يدعم ذلك؛ ما حصل عليه الطفل هو المكعب."],
+  ["الهروب من مهمة",0,"لم تُطلب منه مهمة قبل السلوك."],
+  ["إيذاء راكان عمداً",0,"هذا حكم على النية. نبقى مع ما يظهر: ما سبق السلوك وما تلاه."]]},
+ {skill:"اختيار التدخل الإيجابي",q:"ما التصرف التربوي الأنسب الآن؟",opts:[
+  ["أوبّخ سلمان وأجلسه وحده عقاباً",0,"التوبيخ والعزل العقابي يمسّان كرامة الطفل ولا يعلّمانه سلوكاً بديلاً."],
+  ["أتجاهل الموقف ليحلّوه بأنفسهم",0,"الدفع قد يؤذي. الأولوية أن نحمي الطفلين أولاً."],
+  ["أحمي الطفلين أولاً، ثم أعلّم سلمان أن يقول «هذا لي» أو «أريد دوري» وأعزّزه عند استخدامها",1,"ممتاز: حماية، ثم سلوك بديل، ثم تعزيز. في المشهد يمسك سلمان المكعب ويقولها بنبرة هادئة."],
+  ["أعطي راكان مكعباً جديداً وأنهي النشاط",0,"لا يعلّم سلمان البديل، وينهي النشاط دون حاجة."]]},
+ {skill:"تقييم النتائج والمتابعة",q:"كيف تعرفين أن التدخل نجح؟",opts:[
+  ["أنتظر وأحكم من الانطباع العام",0,"الانطباع غير دقيق. نحتاج أرقاماً يمكن مقارنتها."],
+  ["أسجّل مرات الدفع ووقتها وما سبقها وما تلاها لأسبوع، ثم أقارنها بعد التدخل",1,"صحيح: بيانات قبل التدخل وبعده تكشف الأثر الحقيقي."],
+  ["أعدّه ناجحاً لأن اليوم كان هادئاً",0,"يوم واحد لا يكفي؛ قد يكون الهدوء صدفة."]]}
+ ]}];
+
+/* ---------- المرحلة 1 + الحفظ ---------- */
+let SAVE={};try{SAVE=JSON.parse(localStorage.getItem('abc')||'{}')}catch(e){}
+const store=()=>{try{localStorage.setItem('abc',JSON.stringify(SAVE))}catch(e){}};
+const J='هذا حكم على شخصية الطفل. صفي ما يُرى ويُسمع فقط.',E='هذا تفسير لما في داخل الطفل ولا يمكن ملاحظته مباشرة.',BF='هذا هو السلوك (B) وليس السابقة.',CF='هذه نتيجة (C) جاءت بعد السلوك.',O1='وصف ممتاز: قابل للملاحظة والعدّ.',O2='صحيح: هو ما حدث قبل السلوك مباشرة.',H='هذا يمسّ كرامة الطفل ولا يعلّمه سلوكاً بديلاً.',G='اختيار تربوي ممتاز: يحمي ويعلّم ويعزّز.';
+const Q=(k,q,...o)=>({skill:k,q,opts:o.map((x,i)=>[x[0],i?0:1,x[1]])});
+const SK=['الملاحظة الدقيقة','التمييز بين A وB وC','اختيار التدخل الإيجابي'];
+const mk=(n,who,title,tl,a,b,c)=>({id:'s1_'+n,n:1,stage:'المرحلة 1 · الموقف '+n,title,who,timeline:tl,steps:[Q(SK[0],'أي وصف يعبّر عن السلوك بدقة ودون حكم؟',...a),Q(SK[1],'ما السابقة (A) في هذا الموقف؟',...b),Q(SK[2],'ما التصرف التربوي الأنسب؟',...c)]});
+SCENARIOS.push(
+mk(1,'leen','ليان تبكي عند الدخول',[[0,'ليان تدخل الروضة مع والدتها.'],[1.8,'الأم تودّعها وتغادر.'],[3,'ليان تبكي وتتمسك بالباب.']],
+ [['بكت ليان بصوت مرتفع وتمسكت بالباب بعد خروج أمها',O1],['ليان طفلة مدللة',J],['ليان تخاف من الروضة',E]],
+ [['مغادرة الأم',O2],['بكاء ليان',BF],['تهدئة المعلمة لها',CF]],
+ [['أستقبلها بهدوء وأعرض عليها ركناً تحبه وأعتمد وداعاً قصيراً ثابتاً',G],['أطلب من الأم المغادرة خلسة','قد يزيد القلق وفقدان الثقة.'],['أوبّخها لتتوقف عن البكاء',H]]),
+mk(2,'salman','سلمان يترك مكانه',[[0,'المعلمة تبدأ الحلقة.'],[1.8,'تروي قصة طويلة.'],[3,'سلمان يقوم من مكانه ويتجول.']],
+ [['قام سلمان وتجوّل في الفصل ثلاث مرات خلال الحلقة',O1],['سلمان لا يحترم النظام',J],['سلمان مصاب بفرط الحركة','لا نشخّص الطفل؛ نصف السلوك فقط.']],
+ [['طالت القصة دون مشاركة منه',O2],['تجوّل سلمان',BF],['أعادته المعلمة إلى مكانه',CF]],
+ [['أقصّر الحلقة وأضيف حركة أو دوراً له وأعزّزه عند جلوسه',G],['أعاقبه بالوقوف في الزاوية',H],['أخرجه من الحلقة دائماً','الإخراج الدائم يحرمه من التعلّم.']]),
+mk(3,'jood','جود ترمي الألعاب',[[0,'جود تلعب بالألعاب.'],[1.8,'المعلمة: «حان وقت الترتيب».'],[3,'جود ترمي الألعاب على الأرض.']],
+ [['رمت جود ثلاث ألعاب على الأرض بعد طلب الترتيب',O1],['جود عنيدة',J],['جود تتحدّى المعلمة',E]],
+ [['طلب المعلمة ترتيب الألعاب',O2],['رمي الألعاب',BF],['أُلغي الترتيب',CF]],
+ [['أهيّئها قبل النهاية بخمس دقائق وأعطيها خيارين وأرتب معها',G],['أصرخ عليها وأجبرها',H],['ألغي الترتيب كلما رفضت','هذا يعزّز الرفض ولا يعلّم البديل.']]),
+mk(4,'rakan','راكان يقاطع المعلمة',[[0,'المعلمة تشرح نشاط اليوم.'],[1.8,'راكان يرفع صوته: «أنا! أنا!»'],[3,'يتحدث راكان أثناء الشرح.']],
+ [['تحدث راكان بصوت عالٍ أربع مرات أثناء الشرح',O1],['راكان وقح',J],['راكان يريد لفت الانتباه',E]],
+ [['طال الشرح دون أن يُتاح له دور',O2],['قاطع راكان',BF],['طلبت منه المعلمة الصمت',CF]],
+ [['أعلّمه رفع اليد وأمنحه دوراً قريباً وأعزّزه عند الانتظار',G],['أسكته بحدة أمام الجميع',H],['أتجاهله دائماً','التجاهل التام لا يعلّمه طريقة بديلة للمشاركة.']]),
+mk(5,'maryam','مريم ترفض المشاركة',[[0,'المعلمة تعلن نشاطاً جماعياً.'],[1.8,'تدعو مريم إلى الدائرة.'],[3,'مريم تهزّ رأسها وتبقى في مكانها.']],
+ [['هزّت مريم رأسها وبقيت جالسة عند دعوتها',O1],['مريم خجولة',J],['مريم تكره زميلاتها',E]],
+ [['دعوة المعلمة لها إلى النشاط الجماعي',O2],['بقاؤها جالسة',BF],['تركتها المعلمة',CF]],
+ [['أعرض دوراً صغيراً أو اختياراً وأدعها تراقب ثم تنضم',G],['أجبرها على دخول الدائرة',H],['أنتقدها أمام الأطفال',H]]));
+
+/* ---------- المشهد ثلاثي الأبعاد ---------- */
+const cv=document.getElementById('c');
+const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xf7e3c3);scene.fog=new THREE.Fog(0xf7e3c3,14,28);
+const cam=new THREE.PerspectiveCamera(66,1,.1,60);
+scene.add(new THREE.HemisphereLight(0xfff1d6,0xc9a27a,.9));
+const sun=new THREE.DirectionalLight(0xffe2b8,.8);sun.position.set(5,10,6);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+Object.assign(sun.shadow.camera,{left:-12,right:12,top:12,bottom:-12});scene.add(sun);
+const clay=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:.95,metalness:0});
+function mesh(g,c,x,y,z,sh=true){const m=new THREE.Mesh(g,clay(c));m.position.set(x,y,z);m.castShadow=sh;m.receiveShadow=true;scene.add(m);return m}
+mesh(new THREE.BoxGeometry(17,.4,13),0xe6c28f,0,-.2,0);
+mesh(new THREE.BoxGeometry(17,4,.4),0x9fd8cb,0,2,-6.5);
+mesh(new THREE.BoxGeometry(.4,4,13),0xb9e0f0,-8.5,2,0);
+mesh(new THREE.BoxGeometry(.4,4,13),0xf6d27a,8.5,2,0);
+mesh(new THREE.CylinderGeometry(2.4,2.4,.06,40),0xf08a7a,2.5,.03,1,false);
+mesh(new THREE.BoxGeometry(5,.1,3.4),0x8fc4e8,-4.5,.05,-3.6,false);
+[[0xf2c14e,-5.2,-4.2],[0xe8735a,-4.6,-4.4],[0x59b6a6,-3.7,-4.1],[0x8f7bd6,-3.1,-4.4]].forEach(([c,x,z],i)=>mesh(new THREE.BoxGeometry(.7,.7,.7),c,x,.45+(i%2?.7:0)*0,z));
+mesh(new THREE.BoxGeometry(2.6,1.8,.8),0xd9a066,5.5,.9,-6);
+for(let i=0;i<3;i++)mesh(new THREE.BoxGeometry(2.2,.12,.7),0xf6d27a,5.5,.4+i*.55,-5.9);
+mesh(new THREE.BoxGeometry(2.4,.2,1.4),0xd9a066,3,.9,3.8);
+[[-1,-.5],[1,-.5],[-1,.5],[1,.5]].forEach(([a,b])=>mesh(new THREE.CylinderGeometry(.1,.1,.9),0xd9a066,3+a,.45,3.8+b*.9));
+const target=new THREE.Vector3(-4.2,0,-2.4);
+
+function kid(color,x,z,ry){
+ const g=new THREE.Group();const add=(geo,c,px,py,pz,s)=>{const m=new THREE.Mesh(geo,clay(c));m.position.set(px,py,pz);if(s)m.scale.set(...s);m.castShadow=true;g.add(m);return m};
+ const sp=new THREE.SphereGeometry(1,24,18);
+ add(sp,color,0,.65,0,[.5,.6,.45]);
+ const head=add(sp,0xf2b890,0,1.5,0,[.42,.4,.4]);
+ add(sp,0x4a3426,0,1.82,-.02,[.38,.2,.37]);
+ [-.15,.15].forEach(e=>{add(sp,0x2b1b25,e,1.52,.34,[.05,.07,.04]);add(sp,0xf08aa0,e*1.9,1.38,.3,[.07,.05,.03])});
+ g.arms=[-1,1].map(s=>add(sp,0xf2b890,s*.58,.85,.05,[.14,.14,.14]));
+ g.legs=[-1,1].map(s=>add(sp,color,s*.2,.12,0,[.17,.17,.2]));
+ g.position.set(x,0,z);g.rotation.y=ry;scene.add(g);return g}
+const salman=kid(0x59b6a6,-4.2,-2.4,Math.PI*.15);
+const rakan=kid(0xe8735a,-1.2,-1.6,-Math.PI*.4);
+const others=[kid(0xf2c14e,2.5,1,0),kid(0x8f7bd6,1.2,2,2),kid(0xf08aa0,3.8,2.2,-2)];
+const hold=mesh(new THREE.BoxGeometry(.5,.5,.5),0xf2c14e,-4.5,1,-2.1);
+const ALL=[salman,rakan,...others],KIDS={salman,rakan,leen:others[0],jood:others[1],maryam:others[2]};ALL.forEach(k=>{k.hx=k.position.x;k.hz=k.position.z});
+
+/* ---------- التحكم ---------- */
+let yaw=0,pitch=-.05;const pos=new THREE.Vector3(0,1.5,5);const keys={};let jx=0,jy=0;
+addEventListener('keydown',e=>keys[e.key.toLowerCase()]=1);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);
+const joy=document.getElementById('joy'),knob=document.getElementById('knob');
+function jmove(e){const r=joy.getBoundingClientRect(),cx=r.left+60,cy=r.top+60;let dx=e.clientX-cx,dy=e.clientY-cy;const l=Math.hypot(dx,dy),m=46;if(l>m){dx*=m/l;dy*=m/l}jx=dx/m;jy=dy/m;knob.style.transform=`translate(${dx}px,${dy}px)`}
+joy.addEventListener('pointerdown',e=>{joy.setPointerCapture(e.pointerId);jmove(e)});
+joy.addEventListener('pointermove',e=>{if(joy.hasPointerCapture(e.pointerId))jmove(e)});
+const jend=()=>{jx=jy=0;knob.style.transform=''};joy.addEventListener('pointerup',jend);joy.addEventListener('pointercancel',jend);
+let drag=null;
+cv.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!drag)return;yaw-=(e.clientX-drag[0])*.005;pitch=Math.max(-.6,Math.min(.5,pitch-(e.clientY-drag[1])*.004));drag=[e.clientX,e.clientY]});
+cv.addEventListener('pointerup',()=>drag=null);
+
+/* ---------- سير الموقف ---------- */
+let mode='explore',t0=0,sc=SCENARIOS[0],si=0,att=0,scores=[],locked=false;
+const $=id=>document.getElementById(id),panel=$('panel'),inn=$('in'),cap=$('cap'),go=$('go');
+go.onclick=()=>{si=0;scores=[];mode='play';t0=performance.now()/1000;go.style.display='none';$('mission').textContent='لاحظي ما يحدث';cap.style.display='block'};
+function showStep(){
+ const s=sc.steps[si];att=0;locked=false;
+ inn.innerHTML=`<div class="sk">السؤال ${si+1} من ${sc.steps.length} · مهارة: ${s.skill}</div><h2>${s.q}</h2><div id="opts"></div><div id="fb"></div>`;
+ s.opts.slice().sort(()=>Math.random()-.5).forEach((o,i)=>{const b=document.createElement('button');b.className='opt';b.textContent=o[0];b.onclick=()=>pick(b,o);$('opts').appendChild(b)});
+ panel.style.display='block'}
+function pick(b,o){
+ if(locked||b.classList.contains('no'))return;att++;const fb=$('fb');
+ fb.className='fb';fb.textContent=o[2];
+ if(o[1]){b.classList.add('ok');locked=true;scores[si]=att==1?2:att==2?1:0;updStars();
+  const n=document.createElement('button');n.textContent=si<sc.steps.length-1?'التالي':'عرض نتيجتي';n.onclick=()=>{si++;si<sc.steps.length?showStep():finish()};fb.appendChild(document.createElement('br'));fb.appendChild(n)}
+ else{b.classList.add('no');fb.append(' جرّبي خياراً آخر، فالمحاولة لا تُسقط تقدمك.')}}
+function updStars(){$('stars').textContent='⭐ '+Object.values(SAVE).reduce((a,b)=>a+b.st,0)}
+function showMap(){
+ mode='explore';cap.style.display='none';
+ const ok2=SCENARIOS.filter(s=>s.n==1).reduce((a,s)=>a+(SAVE[s.id]?SAVE[s.id].t:0),0)>=18;
+ inn.innerHTML='<h2>خريطة المراحل</h2><div class="sk">لفتح المرحلة 2: اجمعي 18 نقطة من 30 في مواقف المرحلة 1. يمكنك إعادة أي موقف.</div>';
+ SCENARIOS.map((s,i)=>[s,i]).sort((a,b)=>a[0].n-b[0].n).forEach(([s,i])=>{const lk=s.n==2&&!ok2,b=document.createElement('button');b.className='opt';b.disabled=lk;b.textContent=(lk?'🔒 ':SAVE[s.id]?'⭐'.repeat(SAVE[s.id].st)+' ':'')+s.stage+' · '+s.title;b.onclick=()=>{sc=SCENARIOS[i];panel.style.display='none';mode='explore';$('stage').textContent=s.stage;$('mission').textContent='اقتربي من ركن الأحداث ثم ابدئي'};inn.appendChild(b)});
+ const c=document.createElement('button');c.textContent='إغلاق';c.onclick=()=>panel.style.display='none';inn.appendChild(c);panel.style.display='block'}
+function finish(){
+ const t=scores.reduce((a,b)=>a+b,0),n=sc.steps.length,st=t>=n*1.8?3:t>=n*1.2?2:1;if(!SAVE[sc.id]||SAVE[sc.id].t<t)SAVE[sc.id]={t,st};store();updStars();const bd=SCENARIOS.filter(s=>s.n==1).every(s=>SAVE[s.id])?'<div class="fb">🏅 شارة جديدة: خبيرة الملاحظة</div>':'';
+ inn.innerHTML=`<h2>نتيجتك: ${'⭐'.repeat(st)}</h2><div class="sk">${t} من ${n*2} نقاط</div>`+sc.steps.map((s,i)=>`<div>${s.skill}</div><div class="bar"><i style="width:${scores[i]*50}%"></i></div>`).join('')+
+ `${bd}<div class="fb">تذكّري: وظيفة السلوك فرضية تُبنى على بيانات متكررة، وليست تشخيصاً من موقف واحد.</div><button id="again">أعيدي الموقف لتحسين نتيجتك</button>`;
+ $('again').onclick=()=>{si=0;scores=[];showMap()}}
+
+/* ---------- الحلقة الرئيسية ---------- */
+function resize(){renderer.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();sc=SCENARIOS[1];$('stage').textContent=sc.stage;updStars();$('mapb').onclick=showMap;
+const lerp=(a,b,k)=>a+(b-a)*Math.max(0,Math.min(1,k));
+let last=performance.now()/1000,shown=-1;
+function frame(){
+ const now=performance.now()/1000,dt=Math.min(.05,now-last);last=now;
+ if(mode==='explore'){
+  let f=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)-jy,r=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+jx;
+  if(keys.q)yaw+=dt*1.6;if(keys.e)yaw-=dt*1.6;
+  pos.x+=(-Math.sin(yaw)*f+Math.cos(yaw)*r)*dt*3.2;pos.z+=(-Math.cos(yaw)*f-Math.sin(yaw)*r)*dt*3.2;
+  pos.x=Math.max(-7.8,Math.min(7.8,pos.x));pos.z=Math.max(-5.8,Math.min(6,pos.z));
+  const near=Math.hypot(pos.x-target.x,pos.z-target.z)<4.2;go.style.display=near&&panel.style.display!=='block'?'block':'none';
+  others.forEach((k,i)=>k.position.y=Math.abs(Math.sin(now*2+i))*.05);
+  ALL.forEach(k=>{k.position.x=k.hx;k.position.z=k.hz;k.rotation.z=0});salman.rotation.y=Math.PI*.15;rakan.rotation.y=-Math.PI*.4;hold.position.set(-4.5,1,-2.1);
+ }else if(mode==='play'&&sc.who){
+  const t=now-t0,k=KIDS[sc.who];
+  const ev=[...sc.timeline].reverse().find(e=>t>=e[0]);if(ev&&ev[1]!==shown){cap.textContent=ev[1];shown=ev[1]}
+  k.position.x=lerp(k.hx,-3,t/1.6);k.position.z=lerp(k.hz,-1.6,t/1.6);k.rotation.y=-1;k.rotation.z=t>3?Math.sin((t-3)*14)*.15:0;
+  if(t>5.6){mode='ask';cap.style.display='none';shown=-1;showStep()}
+ }else if(mode==='play'){
+  const t=now-t0;
+  [...sc.timeline].reverse().find(e=>t>=e[0]);const ev=[...sc.timeline].reverse().find(e=>t>=e[0]);if(ev&&ev[1]!==shown){cap.textContent=ev[1];shown=ev[1]}
+  rakan.position.x=lerp(-1.2,-3.2,t/1.6);rakan.position.z=lerp(-1.6,-2.6,t/1.6);rakan.rotation.y=-1.2;
+  if(t<1.8)hold.position.set(-4.5,1,-2.1);else if(t<4.6)hold.position.set(rakan.position.x-.4,1,rakan.position.z-.2);else hold.position.set(-4.5,1,-2.1);
+  const p=t>3.2&&t<4.2?Math.sin((t-3.2)*Math.PI):0;salman.position.x=-4.2+p*.5;salman.position.z=-2.4+p*.15;
+  if(t>3.2){rakan.position.x=lerp(-3.2,-2.5,(t-3.2)/.8);rakan.rotation.z=Math.sin(Math.min(1,(t-3.2))*Math.PI)*.4}
+  salman.arms.forEach(a=>a.position.z=.05+p*.4);
+  if(t>6.2){mode='ask';cap.style.display='none';shown=-1;showStep()}
+ }
+ cam.position.copy(pos);cam.rotation.set(pitch,yaw,0,'YXZ');
+ renderer.render(scene,cam);requestAnimationFrame(frame)}
+frame();
+</script>
+</body>
+</html>
